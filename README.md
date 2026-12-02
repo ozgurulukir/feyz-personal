@@ -21,9 +21,10 @@ Feyz.li, Airtable üzerinde tutulan kişisel veya kürasyon içeriklerini Next.j
   - [2.4 Taslak İçerik Yönetimi](#24-taslak-içerik-yönetimi)
   - [2.5 Yeni Etiket Sayfaları ve Filtreleme](#25-yeni-etiket-sayfaları-ve-filtreleme)
   - [2.6 Vercel Üzerinde Dağıtım (Deployment)](#26-vercel-üzerinde-dağıtım-deployment)
-  - [2.7 CLI Araçları ile Yönetim (Vercel & Airtable CLI)](#27-cli-araçları-ile-yönetim-vercel--airtable-cli)
-  - [2.8 Tarayıcı Yer İmlerini (Bookmarks) İçe Aktarma](#28-tarayıcı-yer-imlerini-bookmarks-içe-aktarma)
-  - [2.9 Birim Testleri Çalıştırma (Unit Testing)](#29-birim-testleri-çalıştırma-unit-testing)
+  - [2.7 GitHub Pages Üzerinde Dağıtım (Opsiyonel)](#27-github-pages-üzerinde-dağıtım-opsiyonel)
+  - [2.8 CLI Araçları ile Yönetim (Vercel & Airtable CLI)](#28-cli-araçları-ile-yönetim-vercel--airtable-cli)
+  - [2.9 Tarayıcı Yer İmlerini (Bookmarks) İçe Aktarma](#29-tarayıcı-yer-imlerini-bookmarks-içe-aktarma)
+  - [2.10 Birim Testleri Çalıştırma (Unit Testing)](#210-birim-testleri-çalıştırma-unit-testing)
 - [3. Referans (Reference)](#3-referans-reference)
   - [3.1 Airtable Tablo Şeması](#31-airtable-tablo-şeması)
   - [3.2 Ortam Değişkenleri Referansı](#32-ortam-değişkenleri-referansı)
@@ -206,7 +207,69 @@ Airtable'da yeni bir içerik eklendiğinde 6 saatlik ISR döngüsünü beklemede
 2. `airtable-publish` adıyla yeni bir hook oluşturup verilen URL'i kopyalayın.
 3. Airtable tablonuzda **Automations** sekmesine gidin; bir içerik yayına alındığında (`draft = false`) bu webhook adresine `POST` isteği atan bir otomasyon kuralı tanımlayın.
 
-### 2.7 CLI Araçları ile Yönetim (Vercel & Airtable CLI)
+### 2.7 GitHub Pages Üzerinde Dağıtım (Opsiyonel)
+
+Feyz.li'yi Vercel kullanmadan, tamamen ücretsiz GitHub Pages üzerinde de yayınlayabilirsiniz. Bu mod isteğe bağlıdır ve varsayılan Vercel davranışını değiştirmez: `DEPLOY_TARGET=github-pages` verilmediği sürece `next.config.js` normal (ISR + görsel optimizasyonu) modda kalır.
+
+#### Vercel ile Arasındaki Farklar
+
+| Konu | Vercel | GitHub Pages |
+|---|---|---|
+| Barındırma | Sunucusuz/edge altyapı | Yalnızca statik dosyalar (`out/`) |
+| İçerik yenileme | ISR (6 saat) | Build anında donar; yeniden build gerekir |
+| Görsel optimizasyonu | `next/image` optimizer | `images.unoptimized` (kaynak görsel servis edilir) |
+| Analitik | `@vercel/analytics` | Otomatik devre dışı |
+| Site görünürlüğü | Proje ayarına bağlı | Public repo'larda herkese açık |
+
+#### 1. GitHub Pages Kaynağını Ayarlama
+
+Depo **Settings** > **Pages** > **Build and deployment** bölümünde **Source** olarak **GitHub Actions** seçin. Repodaki `.github/workflows/deploy-pages.yml`, `main` dalına yapılan push'larda, manuel tetiklemede ve 6 saatlik zamanlamayla çalışır.
+
+#### 2. Gerekli Secret ve Değişkenler
+
+**Settings** > **Secrets and variables** > **Actions** bölümünde:
+
+- **Secret:** `AIRTABLE_API_KEY` (zorunlu)
+- **Repository variable (opsiyonel):** `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`
+
+`AIRTABLE_API_KEY` yalnızca build sırasında sunucu tarafında okunur. `NEXT_PUBLIC_` ön eki taşımadığı için `out/` içindeki HTML/JS çıktısına gömülmez.
+
+#### 3. Alt Yol (basePath) Davranışı
+
+Workflow, `actions/configure-pages` çıktısını kullanır:
+
+- Proje sayfası (`https://<kullanıcı>.github.io/feyz-personal/`) için `basePath=/feyz-personal` otomatik uygulanır.
+- Kullanıcı/organizasyon sayfası (`https://<kullanıcı>.github.io/`) veya özel alan adı için `basePath` boş kalır.
+
+`NEXT_PUBLIC_SITE_URL` de workflow içinde `base_url` çıktısından beslenir; böylece `sitemap.xml`, `robots.txt` ve Open Graph bağlantıları doğru üretilir.
+
+#### 4. Yerel Önizleme
+
+Statik çıktıyı yerelde üretip denetlemek için:
+
+```bash
+# Proje sayfası (alt yol ile)
+DEPLOY_TARGET=github-pages PAGES_BASE_PATH=/feyz-personal npm run build
+npx serve out
+
+# Kullanıcı sayfası veya özel alan adı (kök yol)
+DEPLOY_TARGET=github-pages npm run build
+npx serve out
+```
+
+`out/` dizini `.gitignore` içinde olduğu için yanlışlıkla commit edilmez.
+
+#### 5. Zamanlanmış Yenileme ve Sınırlar
+
+- GitHub Pages'te ISR yoktur. Airtable'daki değişiklikler ancak yeniden build ile yayına girer. Workflow'daki `schedule` satırı 6 saatte bir build tetikler; istemiyorsanız bu satırı kaldırabilirsiniz.
+- GitHub, 60 gün boyunca hareket olmayan depolarda zamanlanmış workflow'ları devre dışı bırakabilir.
+- GitHub Actions artifact deploy kullandığınızda `.nojekyll` gerekmez. `gh-pages` dalına manuel push ediyorsanız `_next/` klasörünün servis edilmesi için `out/.nojekyll` ekleyin.
+- Airtable imzalı görsel URL'leri süreli olabilir; uzun ömürlü görseller için build sırasında indirme veya özel bir image loader gerekebilir.
+
+> [!NOTE]
+> `AIRTABLE_API_KEY` tanımlı değilse `output: 'export'` modunda build, boş `generateStaticParams()` nedeniyle hata verir. Bu, eksik yapılandırmayla boş site yayınlanmasını engeller.
+
+### 2.8 CLI Araçları ile Yönetim (Vercel & Airtable CLI)
 
 Terminal üzerinden hem dağıtım süreçlerini hem de Airtable içeriklerini yönetebilirsiniz.
 
@@ -275,7 +338,7 @@ npx airtable-cli add \
   createdDate "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 ```
 
-### 2.8 Tarayıcı Yer İmlerini (Bookmarks) İçe Aktarma
+### 2.9 Tarayıcı Yer İmlerini (Bookmarks) İçe Aktarma
 
 Chrome, Safari, Firefox, Arc veya Edge gibi tarayıcılardan dışa aktardığınız HTML yer imi dosyasını tek komutla doğrudan Airtable tablonuza aktarabilirsiniz.
 
@@ -308,7 +371,7 @@ npm run import:bookmarks -- --file=yerimlerim.html --folder="Okuma" --tag="Tekno
 npm run import:bookmarks -- --since=30d --draft=true
 ```
 
-### 2.9 Birim Testleri Çalıştırma (Unit Testing)
+### 2.10 Birim Testleri Çalıştırma (Unit Testing)
 
 Projedeki yardımcı fonksiyonlar (`utils/`), yer imi ayrıştırıcı (`scripts/parse-bookmarks.ts`) ve site meta veri yapılandırmaları Vitest ile test edilir:
 
@@ -353,6 +416,8 @@ Projenin teknik veri modelleri, ortam değişkenleri ve komut tanımları.
 | `NEXT_PUBLIC_SITE_TWITTER_HANDLE` | Hayır | `@ademilter` | Twitter kartları için kullanıcı adı |
 | `NEXT_PUBLIC_SITE_LANGUAGE` | Hayır | `tr` | HTML `lang` niteliği |
 | `VERCEL_PROJECT_PRODUCTION_URL` | Hayır | - | Vercel tarafından sağlanan otomatik üretim URL'i (`NEXT_PUBLIC_SITE_URL` yoksa fallback) |
+| `DEPLOY_TARGET` | Hayır | - | `github-pages` ise statik export modu (`output: 'export'`) etkinleşir |
+| `PAGES_BASE_PATH` | Hayır | - | GitHub Pages alt yolu; `actions/configure-pages` tarafından sağlanır |
 
 ### 3.3 Komut Referansı
 
@@ -360,6 +425,7 @@ Projenin teknik veri modelleri, ortam değişkenleri ve komut tanımları.
 |---|---|
 | `npm run dev` | Geliştirme sunucusunu yerel ortamda (`localhost:3000`) başlatır. |
 | `npm run build` | Next.js üretim derlemesini çalıştırır ve statik sayfaları üretir. |
+| `DEPLOY_TARGET=github-pages npm run build` | GitHub Pages için `out/` dizinine tam statik çıktı üretir (proje sayfası için `PAGES_BASE_PATH` de verin). |
 | `npm run start` | Derlenmiş üretim paketini yerel sunucuda çalıştırır. |
 | `npm run lint` | ESLint kurallarını tüm proje dosyaları üzerinde denetler (`eslint .`). |
 | `npm test` | Vitest ile birim testleri (unit test) çalıştırır (`vitest run`). |
@@ -429,6 +495,7 @@ export interface AirtableRecord {
 - `types/`: Airtable veri modelleri ve TypeScript tip tanımları (`airtable.ts`).
 - `utils/`: Veri çekme (`airtable.ts`), site meta veri SSOT (`site.ts`), yardımcı fonksiyonlar ve birim testler.
 - `public/`: Web uygulaması bildirimi (`manifest.json`) ve statik varlıklar.
+- `.github/workflows/`: CI/CD iş akışları; `deploy-pages.yml` GitHub Pages dağıtımını yönetir.
 
 ---
 
@@ -458,6 +525,9 @@ flowchart LR
 2. **`export const revalidate = 21600`:** Sayfa düzeyinde 6 saatlik (21.600 saniye) ISR (Incremental Static Regeneration) tanımlıdır. Airtable'a yeni içerik eklendiğinde sitenin tamamını yeniden derlemeye gerek kalmadan sayfalar arka planda periyodik olarak yenilenir.
 3. **Hata Durumunda Önbellekleme Yok:** Airtable'dan alınan hatalı yanıtlar veya ağ hataları boş diziye dönüşür ve önbelleğe yazılmaz; geçici bir hata kalıcı olarak önbelleklenmez.
 
+> [!NOTE]
+> Bu önbellekleme davranışı Vercel dağıtımı için geçerlidir. `DEPLOY_TARGET=github-pages` ile yapılan statik export'ta ISR yoktur; `revalidate` değerleri yok sayılır ve içerik yalnızca yeniden build ile güncellenir (bkz. [2.7](#27-github-pages-üzerinde-dağıtım-opsiyonel)).
+
 ### 4.3 Statik Sayfa Üretimi (SSG) ve Sayfalama Algoritması
 
 Sitede dinamik sunucu render'ı (SSR) yerine tamamen statik dışa aktarım (SSG) kullanılır:
@@ -466,9 +536,11 @@ Sitede dinamik sunucu render'ı (SSR) yerine tamamen statik dışa aktarım (SSG
 - Toplam kayıt sayısı `DATA_PER_PAGE` (10) sabitine bölünerek kaç adet statik sayfa üretileceği hesaplanır (`utils/helper.ts` içindeki `pageFill`).
 - Tüm benzersiz etiketler tek bir dizide toplanır ve her etiket için ayrı rota üretilir.
 
+Vercel varsayılan modunda bu sayfalar ISR ile yenilenir. `DEPLOY_TARGET=github-pages` seçildiğinde ise aynı `generateStaticParams` çıktısı `out/` altına tamamen statik dosyalar olarak yazılır.
+
 ### 4.4 Güvenlik ve API Kotası Yönetimi
 
-- **Anahtar Güvenliği:** `AIRTABLE_API_KEY` değişkeni `NEXT_PUBLIC_` ön eki taşımaz. Sadece sunucu tarafında (Node.js derleme ortamında) çalışır ve istemci bundle'ına kesinlikle dahil edilmez.
+- **Anahtar Güvenliği:** `AIRTABLE_API_KEY` değişkeni `NEXT_PUBLIC_` ön eki taşımaz. Sadece sunucu tarafında (Node.js derleme ortamında) çalışır ve istemci bundle'ına kesinlikle dahil edilmez. GitHub Pages dağıtımında da anahtar yalnızca GitHub Actions secret'ı olarak build ortamına verilir.
 - **Kota Aşımını Önleme:** Airtable standart API'si saniyede 5 istek limiti uygular. Feyz.li, `next: { revalidate: 21600 }` ile Next.js Data Cache'i kullanarak Airtable'a gönderilen istek sayısını minimize eder.
 - **Özyinelemeli Sayfalama (Pagination Offset):** 100 kayıttan fazla veri olduğunda Airtable yanıtındaki `offset` parametresi takip edilerek tüm veri kümesi tek bir derleme akışında eksiksiz biçimde toplanır.
 - **Zaman Aşımı ve Sonsuz Döngü Koruması:** `FETCH_TIMEOUT_MS = 30000` (30 saniye `AbortController` zaman aşımı) ve `MAX_PAGINATION_DEPTH = 50` sınırı ile ağ gecikmeleri veya beklenmeyen sayfalama döngüleri engellenir.

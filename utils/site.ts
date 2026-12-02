@@ -1,3 +1,5 @@
+export const IS_GITHUB_PAGES = process.env.DEPLOY_TARGET === 'github-pages'
+
 const getSiteUrl = (): string => {
   if (process.env.NEXT_PUBLIC_SITE_URL) {
     return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')

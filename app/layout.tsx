@@ -10,7 +10,8 @@ import {
   SITE_DESCRIPTION,
   SITE_URL,
   SITE_TWITTER_HANDLE,
-  SITE_LANGUAGE
+  SITE_LANGUAGE,
+  IS_GITHUB_PAGES
 } from '@/utils/site'
 import AnalyticsWrapper from './analytics'
 import Header from '@/components/header'
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </main>
         <Footer />
 
-        <AnalyticsWrapper />
+        {!IS_GITHUB_PAGES && <AnalyticsWrapper />}
       </body>
     </html>
   )

@@ -4,16 +4,21 @@ import { getRecords } from '@/utils/airtable'
 import { DATA_PER_PAGE } from '@/utils/const'
 import { pageFill, toDate } from '@/utils/helper'
 import { AirtableRecord } from '@/types/airtable'
-import { SITE_URL } from '@/utils/site'
+import { SITE_URL, IS_GITHUB_PAGES } from '@/utils/site'
 
 export const revalidate = 21600 // 60 * 60 * 6 = 6 hours
+
+const pageUrl = (path: string) => {
+  if (path === '/') return `${SITE_URL}/`
+  return `${SITE_URL}${IS_GITHUB_PAGES ? `${path}/` : path}`
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const data: AirtableRecord[] = await getRecords({})
 
   const entries: MetadataRoute.Sitemap = [
     {
-      url: `${SITE_URL}/`,
+      url: pageUrl('/'),
       lastModified:
         data.length > 0 ? toDate(data[0]?.fields?.createdDate) : undefined
     }
@@ -33,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         strict: true
       })
       return {
-        url: `${SITE_URL}/feyz/${slug}`,
+        url: pageUrl(`/feyz/${slug}`),
         lastModified: toDate(item.fields?.createdDate)
       }
     })
@@ -47,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // /tag/[tag] routes
   const tagRoutes = uniqTags.map((tag) => ({
-    url: `${SITE_URL}/tag/${encodeURIComponent(tag)}`,
+    url: pageUrl(`/tag/${encodeURIComponent(tag)}`),
     lastModified: undefined
   }))
   entries.push(...tagRoutes)
@@ -60,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     )
     const pages = pageFill(dataFilterByTag.length, DATA_PER_PAGE)
     const tagPageRoutes = pages.map((page) => ({
-      url: `${SITE_URL}/tag/${encodeURIComponent(tag)}/${page}`,
+      url: pageUrl(`/tag/${encodeURIComponent(tag)}/${page}`),
       lastModified: undefined
     }))
     entries.push(...tagPageRoutes)
@@ -68,7 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Paginated home pages /[page] for page 2+
   const homePageRoutes = pageFill(data.length, DATA_PER_PAGE).map((page) => ({
-    url: `${SITE_URL}/${page}`,
+    url: pageUrl(`/${page}`),
     lastModified: undefined
   }))
   entries.push(...homePageRoutes)

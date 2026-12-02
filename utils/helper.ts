@@ -24,6 +24,14 @@ export function safeDecode(value: string): string {
   }
 }
 
+/**
+ * Removes trailing slashes so route comparisons work with `trailingSlash: true`
+ * (used by the GitHub Pages static export). The root path stays `/`.
+ */
+export function normalizePathname(pathname: string): string {
+  return pathname.replace(/\/+$/, '') || '/'
+}
+
 /** Parses an ISO date string, returning undefined for missing/invalid values. */
 export function toDate(value?: string): Date | undefined {
   if (!value) return undefined

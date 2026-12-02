@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pageFill, safeDecode, toDate } from './helper'
+import { normalizePathname, pageFill, safeDecode, toDate } from './helper'
 
 describe('pageFill', () => {
   it('returns empty array for count 0', () => {
@@ -32,6 +32,25 @@ describe('safeDecode', () => {
   it('returns the input unchanged when it is not valid encoding', () => {
     expect(safeDecode('100%')).toBe('100%')
     expect(safeDecode('/tag/100%25')).toBe('/tag/100%')
+  })
+})
+
+describe('normalizePathname', () => {
+  it('removes a single trailing slash', () => {
+    expect(normalizePathname('/tag/frontend/')).toBe('/tag/frontend')
+  })
+
+  it('removes repeated trailing slashes', () => {
+    expect(normalizePathname('/2///')).toBe('/2')
+  })
+
+  it('keeps the root path as a single slash', () => {
+    expect(normalizePathname('/')).toBe('/')
+    expect(normalizePathname('')).toBe('/')
+  })
+
+  it('leaves paths without a trailing slash unchanged', () => {
+    expect(normalizePathname('/feyz/test-0')).toBe('/feyz/test-0')
   })
 })
 
