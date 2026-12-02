@@ -11,8 +11,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -20,10 +18,19 @@ concurrency:
 
 jobs:
   build:
+    # Opt-in: set the ENABLE_GITHUB_PAGES repository variable to "true" after
+    # enabling Pages with the "GitHub Actions" source. Without it the default
+    # Vercel deployment stays untouched and no runs fail.
+    if: vars.ENABLE_GITHUB_PAGES == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -55,7 +62,11 @@ jobs:
 
   deploy:
     needs: build
+    if: vars.ENABLE_GITHUB_PAGES == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

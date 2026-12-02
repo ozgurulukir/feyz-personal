@@ -7,16 +7,18 @@ import { AirtableRecord } from '@/types/airtable'
 import Feyz from '@/components/feyz'
 import Nav from '@/components/nav'
 import { findFeyzBySlug } from '@/utils/find-feyz-by-slug'
+import { withExportFallback } from '@/utils/static-params'
 
 export const revalidate = 21600 // 60 * 60 * 6 = 6 hours
 
 export async function generateStaticParams() {
   const data: AirtableRecord[] = await getRecords({})
-  return data
+  const params = data
     .filter((item) => Boolean(item.fields?.title))
     .map((item) => ({
       slug: slugify(item.fields.title || '', { lower: true, strict: true })
     }))
+  return withExportFallback(params, { slug: '__none__' })
 }
 
 export async function generateMetadata({

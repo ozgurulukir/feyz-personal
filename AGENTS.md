@@ -110,12 +110,15 @@ Path alias: `@/*` maps to the repo root (e.g. `@/components/page`, `@/utils/cons
   (configured in `next.config.js` `images.remotePatterns`).
 - Optional GitHub Pages build overrides: `DEPLOY_TARGET=github-pages` enables static export;
   `PAGES_BASE_PATH` sets the subpath and is normally provided by `actions/configure-pages`.
+  The deploy workflow is opt-in via the `ENABLE_GITHUB_PAGES` repository variable.
 
 ## Config Notes
 
 - `next.config.js`: `images.remotePatterns` allows `*.airtableusercontent.com` and `dl.airtable.com`;
   `reactStrictMode: false`. `DEPLOY_TARGET=github-pages` switches to `output: 'export'` with
-  `trailingSlash`, `basePath` from `PAGES_BASE_PATH`, and `images.unoptimized`.
+  `trailingSlash`, `basePath` from `PAGES_BASE_PATH`, and `images.unoptimized`. Dynamic routes
+  emit a sentinel static param when their param list would be empty, because `output: 'export'`
+  rejects empty `generateStaticParams`; missing Airtable credentials fail the export build.
 - `postcss.config.js`: uses `@tailwindcss/postcss` plugin for Tailwind v4.
 - `app/globals.css`: `@import 'tailwindcss';` plus `@theme inline { ... }` font vars.
 - `tailwind.config.js` deleted (Tailwind v4 config via CSS).

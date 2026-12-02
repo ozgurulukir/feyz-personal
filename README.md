@@ -223,16 +223,17 @@ Feyz.li'yi Vercel kullanmadan, tamamen ücretsiz GitHub Pages üzerinde de yayı
 
 #### 1. GitHub Pages Kaynağını Ayarlama
 
-Depo **Settings** > **Pages** > **Build and deployment** bölümünde **Source** olarak **GitHub Actions** seçin. Repodaki `.github/workflows/deploy-pages.yml`, `main` dalına yapılan push'larda, manuel tetiklemede ve 6 saatlik zamanlamayla çalışır.
+Depo **Settings** > **Pages** > **Build and deployment** bölümünde **Source** olarak **GitHub Actions** seçin. Ardından **Settings** > **Secrets and variables** > **Actions** > **Variables** altında `ENABLE_GITHUB_PAGES` değişkenini `true` yapın. Workflow bu değişken tanımlı değilken atlanır; böylece varsayılan Vercel dağıtımı ve CI durumu etkilenmez. Etkinleştirildiğinde `.github/workflows/deploy-pages.yml`, `main` dalına yapılan push'larda, manuel tetiklemede ve 6 saatlik zamanlamayla çalışır.
 
 #### 2. Gerekli Secret ve Değişkenler
 
 **Settings** > **Secrets and variables** > **Actions** bölümünde:
 
 - **Secret:** `AIRTABLE_API_KEY` (zorunlu)
+- **Repository variable (zorunlu):** `ENABLE_GITHUB_PAGES=true` (workflow'u etkinleştirir)
 - **Repository variable (opsiyonel):** `AIRTABLE_BASE_ID`, `AIRTABLE_TABLE_NAME`
 
-`AIRTABLE_API_KEY` yalnızca build sırasında sunucu tarafında okunur. `NEXT_PUBLIC_` ön eki taşımadığı için `out/` içindeki HTML/JS çıktısına gömülmez.
+`AIRTABLE_API_KEY` yalnızca build sırasında sunucu tarafında okunur. `NEXT_PUBLIC_` ön eki taşımadığı için `out/` içindeki HTML/JS çıktısına gömülmez. Statik export modunda anahtar eksikse veya Airtable isteği başarısız olursa build hata verir; böylece yanlışlıkla boş bir site yayınlanmaz.
 
 #### 3. Alt Yol (basePath) Davranışı
 
@@ -249,25 +250,35 @@ Statik çıktıyı yerelde üretip denetlemek için:
 
 ```bash
 # Proje sayfası (alt yol ile)
-DEPLOY_TARGET=github-pages PAGES_BASE_PATH=/feyz-personal npm run build
-npx serve out
+DEPLOY_TARGET=github-pages PAGES_BASE_PATH=/feyz-personal \
+  NEXT_PUBLIC_SITE_URL=http://localhost:3000/feyz-personal npm run build
+
+# Export dosyaları kökte üretilir ama HTML /feyz-personal/... yollarına
+# başvurur; bu yüzden çıktıyı eşleşen alt dizin altında servis edin.
+mkdir -p /tmp/feyz-preview/feyz-personal
+cp -r out/. /tmp/feyz-preview/feyz-personal/
+npx serve /tmp/feyz-preview
+# http://localhost:3000/feyz-personal/ adresini açın
 
 # Kullanıcı sayfası veya özel alan adı (kök yol)
 DEPLOY_TARGET=github-pages npm run build
 npx serve out
+# http://localhost:3000/ adresini açın
 ```
 
-`out/` dizini `.gitignore` içinde olduğu için yanlışlıkla commit edilmez.
+`npx serve out` komutu alt yol verilmiş bir build için çalışmaz; çünkü HTML `/feyz-personal/_next/...` gibi yollara başvurur. `out/` dizini `.gitignore` içinde olduğu için yanlışlıkla commit edilmez.
 
 #### 5. Zamanlanmış Yenileme ve Sınırlar
 
 - GitHub Pages'te ISR yoktur. Airtable'daki değişiklikler ancak yeniden build ile yayına girer. Workflow'daki `schedule` satırı 6 saatte bir build tetikler; istemiyorsanız bu satırı kaldırabilirsiniz.
+- `ENABLE_GITHUB_PAGES` değişkeni tanımlı değilse push ve zamanlanmış çalışmalar atlanır; Vercel dağıtımı tek başına devam eder.
+- Proje sayfası alt yolunda (`/feyz-personal/`) `robots.txt` alan adı kökünde aranır; `/feyz-personal/robots.txt` okunmaz. `sitemap.xml` dosyasını arama konsolundan manuel olarak gönderin.
 - GitHub, 60 gün boyunca hareket olmayan depolarda zamanlanmış workflow'ları devre dışı bırakabilir.
 - GitHub Actions artifact deploy kullandığınızda `.nojekyll` gerekmez. `gh-pages` dalına manuel push ediyorsanız `_next/` klasörünün servis edilmesi için `out/.nojekyll` ekleyin.
 - Airtable imzalı görsel URL'leri süreli olabilir; uzun ömürlü görseller için build sırasında indirme veya özel bir image loader gerekebilir.
 
 > [!NOTE]
-> `AIRTABLE_API_KEY` tanımlı değilse `output: 'export'` modunda build, boş `generateStaticParams()` nedeniyle hata verir. Bu, eksik yapılandırmayla boş site yayınlanmasını engeller.
+> Statik export modunda `AIRTABLE_API_KEY` tanımlı değilse veya Airtable isteği başarısız olursa build bilinçli olarak hata verir; böylece eksik yapılandırmayla boş bir site yayınlanmaz. Vercel modunda bu durumda boş liste döner ve site çalışmaya devam eder.
 
 ### 2.8 CLI Araçları ile Yönetim (Vercel & Airtable CLI)
 

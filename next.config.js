@@ -22,7 +22,10 @@ const nextConfig = {
 if (isGitHubPages) {
   nextConfig.output = 'export'
   nextConfig.trailingSlash = true
-  nextConfig.basePath = process.env.PAGES_BASE_PATH || undefined
+  // `basePath` must not end with a slash; configure-pages already returns a
+  // clean value, but local builds may not.
+  nextConfig.basePath =
+    process.env.PAGES_BASE_PATH?.replace(/\/+$/, '') || undefined
 }
 
 module.exports = nextConfig
