@@ -19,6 +19,7 @@ describe('site constants', () => {
     delete process.env.VERCEL_PROJECT_PRODUCTION_URL
     delete process.env.NEXT_PUBLIC_SITE_TWITTER_HANDLE
     delete process.env.NEXT_PUBLIC_SITE_LANGUAGE
+    delete process.env.DEPLOY_TARGET
 
     const site = await import('./site')
 
@@ -27,6 +28,7 @@ describe('site constants', () => {
     expect(site.SITE_URL).toBe('https://feyz.vercel.app')
     expect(site.SITE_TWITTER_HANDLE).toBe('@ademilter')
     expect(site.SITE_LANGUAGE).toBe('tr')
+    expect(site.IS_GITHUB_PAGES).toBe(false)
   })
 
   it('uses NEXT_PUBLIC environment variables when provided', async () => {
@@ -52,5 +54,13 @@ describe('site constants', () => {
     const site = await import('./site')
 
     expect(site.SITE_URL).toBe('https://my-feyz.vercel.app')
+  })
+
+  it('detects the GitHub Pages deploy target', async () => {
+    process.env.DEPLOY_TARGET = 'github-pages'
+
+    const site = await import('./site')
+
+    expect(site.IS_GITHUB_PAGES).toBe(true)
   })
 })

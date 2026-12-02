@@ -1,4 +1,5 @@
 import { AirtableRecord } from '@/types/airtable'
+import { IS_GITHUB_PAGES } from '@/utils/site'
 
 export const MAX_PAGINATION_DEPTH = 50
 export const FETCH_TIMEOUT_MS = 30000
@@ -19,6 +20,12 @@ export async function getRecords({
     console.warn(
       'Warning: AIRTABLE_API_KEY is not defined in environment variables.'
     )
+    if (IS_GITHUB_PAGES) {
+      throw new Error(
+        'Cannot build the GitHub Pages export without AIRTABLE_API_KEY. ' +
+          'Add the repository secret and retry.'
+      )
+    }
     return []
   }
 
@@ -76,6 +83,9 @@ export async function getRecords({
     return await getData()
   } catch (error) {
     console.error('Error fetching records from Airtable:', error)
+    // A static export cannot recover at request time; fail the build instead
+    // of publishing an empty site.
+    if (IS_GITHUB_PAGES) throw error
     return []
   }
 }

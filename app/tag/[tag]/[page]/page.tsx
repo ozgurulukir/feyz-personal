@@ -5,6 +5,7 @@ import Page from '@/components/page'
 import { DATA_PER_PAGE } from '@/utils/const'
 import { AirtableRecord } from '@/types/airtable'
 import { pageFill } from '@/utils/helper'
+import { withExportFallback } from '@/utils/static-params'
 
 export async function generateStaticParams() {
   const data: AirtableRecord[] = await getRecords({})
@@ -13,7 +14,7 @@ export async function generateStaticParams() {
   )
   const uniqTags = [...new Set(flattenTags)].filter(Boolean)
 
-  return uniqTags.flatMap((tag) => {
+  const params = uniqTags.flatMap((tag) => {
     const dataFilterByTag = data.filter(
       (item) =>
         Array.isArray(item.fields?.tags) && item.fields.tags.includes(tag)
@@ -21,6 +22,7 @@ export async function generateStaticParams() {
     const pages = pageFill(dataFilterByTag.length, DATA_PER_PAGE)
     return pages.map((page) => ({ tag, page: page.toString() }))
   })
+  return withExportFallback(params, { tag: '__none__', page: '0' })
 }
 
 export async function generateMetadata({

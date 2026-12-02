@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { getRecords } from '@/utils/airtable'
 import Page from '@/components/page'
 import { DATA_PER_PAGE } from '@/utils/const'
+import { withExportFallback } from '@/utils/static-params'
 import { AirtableRecord } from '@/types/airtable'
 
 export const revalidate = 21600 // 6 hours
@@ -12,7 +14,8 @@ export async function generateStaticParams() {
     Array.isArray(item.fields?.tags) ? item.fields.tags : []
   )
   const uniqTags = [...new Set(flattenTags)].filter(Boolean)
-  return uniqTags.map((tag) => ({ tag }))
+  const params = uniqTags.map((tag) => ({ tag }))
+  return withExportFallback(params, { tag: '__none__' })
 }
 
 export async function generateMetadata({
@@ -37,6 +40,11 @@ export default async function Tag({
   const dataFilterByTag = data.filter(
     (item) => Array.isArray(item.fields?.tags) && item.fields.tags.includes(tag)
   )
+
+  if (dataFilterByTag.length === 0) {
+    notFound()
+  }
+
   const filterData = dataFilterByTag.slice(0, DATA_PER_PAGE)
 
   return (

@@ -1,7 +1,7 @@
 'use client'
 
 import Link, { LinkProps } from 'next/link'
-import { pageFill, safeDecode } from '@/utils/helper'
+import { normalizePathname, pageFill, safeDecode } from '@/utils/helper'
 import { DATA_PER_PAGE } from '@/utils/const'
 import cx from '@/utils/cx'
 import { usePathname } from 'next/navigation'
@@ -14,7 +14,8 @@ export default function Pagination({
   totalData: number
   tag?: string
 }) {
-  const pathname = safeDecode(usePathname())
+  // trailingSlash: true (GitHub Pages) adds a trailing slash to usePathname().
+  const pathname = normalizePathname(safeDecode(usePathname()))
 
   if (totalData <= DATA_PER_PAGE) {
     return null
