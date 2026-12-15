@@ -22,7 +22,9 @@ npm test             # run unit tests with Vitest (vitest run)
 npm run import:bookmarks # import/sync HTML bookmarks to Airtable
 ```
 
-> Note: this project uses **npm** (not yarn) — `package-lock.json` is the lockfile.
+> Note: requires **Node.js `>=22.18.0`** (see `engines` in `package.json`;
+> `import:bookmarks` runs `scripts/import-bookmarks.ts` directly with Node).
+> This project uses **npm** (not yarn) — `package-lock.json` is the lockfile.
 > `yarn` is not installed in this environment.
 
 ## Tech Stack
