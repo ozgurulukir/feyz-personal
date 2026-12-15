@@ -444,6 +444,13 @@ Projenin teknik veri modelleri, ortam değişkenleri ve komut tanımları.
 | `npm run format:check` | Kodların Prettier kurallarına uygunluğunu doğrular (dosya yazmaz). |
 | `npm run import:bookmarks` | Tarayıcı HTML yer imi dosyasını Airtable'a filtreleyip aktarır. |
 
+> [!TIP]
+> Değişiklikleri göndermeden önce tüm kontrolleri tek satırda çalıştırabilirsiniz:
+>
+> ```bash
+> npm run lint && npm run format:check && npm test && npm run build
+> ```
+
 ### 3.4 TypeScript Arayüzleri
 
 Projenin Airtable veri tipleri [`types/airtable.ts`](./types/airtable.ts) içinde tanımlanmıştır:
