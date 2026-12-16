@@ -7,6 +7,8 @@ import { AirtableRecord } from '@/types/airtable'
 import { pageFill } from '@/utils/helper'
 import { withExportFallback } from '@/utils/static-params'
 
+export const revalidate = 21600 // 6 hours
+
 export async function generateStaticParams() {
   const data: AirtableRecord[] = await getRecords({})
   const flattenTags = data.flatMap((item) =>
