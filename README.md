@@ -51,19 +51,19 @@ Başlamadan önce çalışma ortamınızda aşağıdakilerin kurulu olduğundan 
 - **Node.js**: v22.18.x veya üzeri (yer imi içe aktarma betiği TypeScript'i doğrudan çalıştırdığı için)
 - **npm**: v10.x veya üzeri
 - **Git**
-- **Airtable Hesabı** ve bir [Personal Access Token](https://airtable.com/create/tokens) (`data.records:read` iznine sahip olmalıdır)
+- **Airtable Hesabı** ve bir [Personal Access Token](https://airtable.com/create/tokens) (siteyi çalıştırmak için `data.records:read` izni yeterlidir; yer imi içe aktarma betiğini kullanacaksanız `data.records:write` iznini de ekleyin)
 
 ### 1.2 Depoyu Klonlama ve Kurulum
 
 Depoyu yerel makinenize klonlayın ve bağımlılıkları yükleyin:
 
 ```bash
-git clone https://github.com/ademilter/feyz.git
-cd feyz
-npm install
+git clone https://github.com/ozgurulukir/feyz-personal.git
+cd feyz-personal
+npm ci
 ```
 
-> **Not:** Bu projede paket yöneticisi olarak `npm` kullanılır (`package-lock.json` kilit dosyasıdır).
+> **Not:** Bu projede paket yöneticisi olarak `npm` kullanılır (`package-lock.json` kilit dosyasıdır). `npm ci`, CI ortamıyla aynı şekilde kilit dosyasındaki kesin sürümleri deterministik olarak kurar.
 
 ### 1.3 Airtable Tabanını Hazırlama
 
@@ -266,7 +266,7 @@ npx serve out
 # http://localhost:3000/ adresini açın
 ```
 
-`npx serve out` komutu alt yol verilmiş bir build için çalışmaz; çünkü HTML `/feyz-personal/_next/...` gibi yollara başvurur. `out/` dizini `.gitignore` içinde olduğu için yanlışlıkla commit edilmez.
+`npx serve out` komutu alt yol verilmiş bir build için çalışmaz; çünkü HTML `/feyz-personal/_next/...` gibi yollara başvurur. `serve` paketi `package.json` bağımlılıklarında yer almaz; `npx serve` komutu paketi geçici olarak indirip çalıştırır. `out/` dizini `.gitignore` içinde olduğu için yanlışlıkla commit edilmez.
 
 #### 5. Zamanlanmış Yenileme ve Sınırlar
 
@@ -338,6 +338,9 @@ curl -X POST "https://api.airtable.com/v0/$AIRTABLE_BASE_ID/$AIRTABLE_TABLE_NAME
 
 ##### 2. airtable-cli Paketi
 
+> [!NOTE]
+> `airtable-cli`, bu depoda yer almayan harici bir üçüncü parti pakettir; komut sözdizimi ve bayraklar paket sürümüne göre değişiklik gösterebilir.
+
 ```bash
 # airtable-cli ile hızlı kayıt ekleme
 npx airtable-cli add \
@@ -363,28 +366,43 @@ Yer imi aktarımı Airtable'a yeni kayıt eklediği ve güncellediği için, `AI
 - **Akıllı Birleştirme (Selective Upsert):** Aynı URL veritabanında zaten varsa önceki verilerinizi ezmez; **sadece boş olan alanları** (özet, kaynak, etiket vb.) tamamlar.
 - **Tarih Filtresi (`--since`):** Belirli bir tarihten (`2024-01-01`) veya son X günden (`30d`) sonra eklenenleri seçer.
 - **Alan Adı Filtresi (`--exclude`):** Sosyal medya, video veya arama portallarını hariç tutar.
+- **Kayıt Sınırı (`--limit`):** İşlenecek maksimum yer imi sayısını sınırlar; tüm tabloya yazmadan önce küçük bir örneklemle test etmek için idealdir.
 - **Batch API Desteği:** Airtable API'sine 10'arlı paketler halinde göndererek kota (rate limit) aşımını engeller.
-- **Simülasyon (`--dry-run`):** Veritabanına yazmadan nelerin ekleneceğini ve güncelleneceğini terminalde önizler.
+- **Simülasyon (`--dry-run`):** Veritabanına yazmadan nelerin ekleneceğini ve güncelleneceğini terminalde önizler. `AIRTABLE_API_KEY` tanımlı olmasa bile çalışır (bu durumda Airtable karşılaştırması olmadan yerel dosya analizi yapar).
+- **Yardım (`--help` / `-h`):** Desteklenen tüm CLI bayraklarını ve kullanım örneklerini yazdırır.
 
 #### Kullanım Örnekleri
 
 ```bash
-# 1. bookmarks.html dosyasını simüle edin (Airtable'a hiçbir şey yazmaz)
+# 1. bookmarks.html dosyasını simüle edin (Airtable'a hiçbir şey yazmaz; API anahtarı olmadan da çalışır)
 npm run import:bookmarks -- --dry-run
 
-# 2. Sadece "Feyz" klasöründeki yer imlerini aktarın
+# 2. İlk 5 yer imini simüle ederek hızlıca test edin
+npm run import:bookmarks -- --limit=5 --dry-run
+
+# 3. Sadece "Feyz" klasöründeki yer imlerini aktarın
 npm run import:bookmarks -- --folder="Feyz"
 
-# 3. Özel bir dosyadan, ek etiketle ve youtube linklerini hariç tutarak aktarın
+# 4. Özel bir dosyadan, ek etiketle ve youtube linklerini hariç tutarak aktarın
 npm run import:bookmarks -- --file=yerimlerim.html --folder="Okuma" --tag="Teknoloji" --exclude=youtube.com
 
-# 4. Son 30 günde eklenenleri taslak (draft=true) olarak aktarın
+# 5. Son 30 günde eklenenleri taslak (draft=true) olarak aktarın
 npm run import:bookmarks -- --since=30d --draft=true
+
+# 6. Tüm seçenekleri görüntüleyin
+npm run import:bookmarks -- --help
 ```
 
 ### 2.10 Birim Testleri Çalıştırma (Unit Testing)
 
-Projedeki yardımcı fonksiyonlar (`utils/`), yer imi ayrıştırıcı (`scripts/parse-bookmarks.ts`) ve site meta veri yapılandırmaları Vitest ile test edilir:
+Projedeki çekirdek modüller Vitest ile 6 test dosyasında doğrulanır:
+
+- `utils/airtable.test.ts` — `getRecords` veri çekme, sayfalama, hata ve zaman aşımı davranışları
+- `utils/find-feyz-by-slug.test.ts` — slug üretimi ve kayıt eşleştirme
+- `utils/helper.test.ts` — `pageFill` sayfalama yardımcısı
+- `utils/site.test.ts` — site meta veri yapılandırması ve fallback'leri
+- `utils/static-params.test.ts` — `withExportFallback` statik export sentinel parametresi
+- `scripts/parse-bookmarks.test.ts` — HTML yer imi ayrıştırıcı ve URL normalleştirme
 
 ```bash
 # Tüm birim testleri tek seferde çalıştırın
@@ -440,8 +458,8 @@ Projenin teknik veri modelleri, ortam değişkenleri ve komut tanımları.
 | `npm run start` | Derlenmiş üretim paketini yerel sunucuda çalıştırır. |
 | `npm run lint` | ESLint kurallarını tüm proje dosyaları üzerinde denetler (`eslint .`). |
 | `npm test` | Vitest ile birim testleri (unit test) çalıştırır (`vitest run`). |
-| `npm run format` | Prettier ile tüm kaynak kodları otomatik biçimlendirir. |
-| `npm run format:check` | Kodların Prettier kurallarına uygunluğunu doğrular (dosya yazmaz). |
+| `npm run format` | `app/`, `components/`, `utils/`, `types/` ve `scripts/` altındaki `.ts`, `.tsx` ve `.css` dosyalarını Prettier ile biçimlendirir (kök yapılandırma, JSON, Markdown ve YAML dosyaları kapsam dışıdır). |
+| `npm run format:check` | Aynı kaynak dizinlerindeki `.ts`, `.tsx` ve `.css` dosyalarının Prettier kurallarına uygunluğunu doğrular (dosya yazmaz). |
 | `npm run import:bookmarks` | Tarayıcı HTML yer imi dosyasını Airtable'a filtreleyip aktarır. |
 
 ### 3.4 TypeScript Arayüzleri
@@ -561,6 +579,10 @@ Vercel varsayılan modunda bu sayfalar ISR ile yenilenir. `DEPLOY_TARGET=github-
 ## 5. Teşekkür ve Lisans (Credits & License)
 
 - **Orijinal Proje & Tasarım:** Feyz.li, [Adem İlter](https://github.com/ademilter) tarafından geliştirilen açık kaynaklı [`feyz`](https://github.com/ademilter/feyz) projesinin modernize edilmiş bir fork'udur.
-- **Yazılım Lisansı:** Web sitesi ve altyapı kodları [MIT Lisansı](./LICENSE) kapsamında dağıtılmaktadır (Copyright (c) 2020 Adem İlter, Copyright (c) 2026 Özgür Ulukır).
-- **İçerik Lisansı:** Airtable üzerindeki özgün yazılar ve alıntılar yazarlarına ait olup [LICENSE-posts.md](./LICENSE-posts.md) uyarınca korunmaktadır.
+
+| Dosya | Lisans | Kapsam |
+|---|---|---|
+| [`LICENSE`](./LICENSE) | MIT (Copyright (c) 2020 Adem ilter, Copyright (c) 2026 Özgür Ulukır) | Bu fork'taki tüm yazılım, bileşen ve altyapı kodları |
+| [`LICENSE-website.md`](./LICENSE-website.md) | MIT (Copyright (c) 2020 Adem ilter) | Orijinal upstream `feyz` web sitesi kodlarının korunan lisans dosyası (`LICENSE` ile aynı MIT koşullarını taşır; tarihsel atıf olarak tutulur) |
+| [`LICENSE-posts.md`](./LICENSE-posts.md) | All Rights Reserved (Copyright (c) Adem ilter) | Orijinal Airtable üzerindeki yazılar, içerikler ve alıntılar |
 
